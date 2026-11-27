@@ -1,0 +1,25 @@
+# build output
+/target
+/backend/target
+/app/build
+/app/.svelte-kit
+/app/node_modules
+/app/src-tauri/target
+/app/src-tauri/gen
+
+# local env
+.env
+.env.local
+*.local
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# uploads and dumps
+*.fit
+*.gpx
+!infra/seed/*.gpx
+!app/static/*.gpx
