@@ -1,0 +1,15 @@
+listen_addresses: 0.0.0.0:3000
+cache_size_mb: 512
+
+postgres:
+  connection_string: ${DATABASE_URL}
+  pool_size: 16
+  functions:
+    get_heatmap_tiles:
+      schema: public
+      function: get_heatmap_tiles
+
+cors:
+  origin:
+    - http://localhost:5173
+    - tauri://localhost
