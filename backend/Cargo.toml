@@ -1,0 +1,58 @@
+[package]
+name = "veloce"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Activity telemetry API and segment engine"
+
+[lib]
+name = "veloce"
+path = "src/lib.rs"
+
+[[bin]]
+name = "veloce"
+path = "src/main.rs"
+
+[[bin]]
+name = "seed"
+path = "src/bin/seed.rs"
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.5"
+async-trait = "0.1"
+aws-config = { version = "1", features = ["behavior-version-latest"] }
+aws-sdk-s3 = "1"
+axum = { version = "0.7", features = ["macros", "multipart", "ws"] }
+base64 = "0.22"
+bytes = "1"
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15"
+fitparser = "0.12"
+futures-util = "0.3"
+geo = "0.29"
+geojson = "0.24"
+hex = "0.4"
+http = "1"
+jsonwebtoken = "9"
+mime_guess = "2"
+polyline = "0.11"
+quick-xml = "0.37"
+rand = "0.8"
+redis = { version = "0.27", features = ["tokio-comp", "connection-manager", "aio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "macros", "migrate"] }
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = "0.1"
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "limit"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+urlencoding = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
