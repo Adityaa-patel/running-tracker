@@ -1,0 +1,99 @@
+<script lang="ts">
+  import '../app.css';
+  import 'maplibre-gl/dist/maplibre-gl.css';
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
+  import { initSession, logout, session } from '$lib/auth';
+  import { startTheme, theme, toggleTheme } from '$lib/theme';
+
+  let booted = false;
+
+  onMount(async () => {
+    startTheme();
+    await initSession();
+    booted = true;
+  });
+
+  const links = [
+    { href: '/', label: 'Feed' },
+    { href: '/record', label: 'Record' },
+    { href: '/explore', label: 'Segments' },
+    { href: '/heatmap', label: 'Heatmap' },
+    { href: '/clubs', label: 'Clubs' },
+    { href: '/challenges', label: 'Challenges' }
+  ];
+
+  function active(href: string): boolean {
+    const path = $page.url.pathname;
+    if (href === '/') return path === '/';
+    return path === href || path.startsWith(`${href}/`);
+  }
+
+  async function signOut() {
+    await logout();
+  }
+</script>
+
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">Veloce</span>
+      <span class="brand-sub">Telemetry</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      {#each links as link}
+        <a href={link.href} class:active={active(link.href)}>{link.label}</a>
+      {/each}
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" on:click={toggleTheme} aria-label="Toggle color theme" title="Toggle theme">
+        <span class="mono">{$theme === 'light' ? '◐' : '◑'}</span>
+      </button>
+
+      {#if !booted}
+        <span class="spinner" aria-label="Restoring session"></span>
+      {:else if $session}
+        <a class="btn btn-ghost" href={`/athletes/${$session.user.username}`}>
+          {$session.user.username}
+        </a>
+        <button class="btn btn-ghost" on:click={signOut}>Sign out</button>
+      {:else}
+        <a class="btn btn-ghost" href="/login">Sign in</a>
+      {/if}
+    </div>
+  </header>
+
+  <main class="page">
+    {#if booted}
+      <slot />
+    {:else}
+      <div class="empty"><span class="spinner"></span> Connecting to Veloce…</div>
+    {/if}
+  </main>
+
+  <footer class="foot">
+    <span class="eyebrow">Veloce / activity telemetry</span>
+    <span class="tiny mono">PostGIS · Timescale · Martin · MapLibre</span>
+  </footer>
+</div>
+
+<style>
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  @media (max-width: 760px) {
+    .foot {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
