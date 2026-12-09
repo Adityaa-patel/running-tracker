@@ -38,6 +38,14 @@ pub fn router() -> Router<AppState> {
         .route("/athletes/:username", get(athletes::profile))
         .route("/athletes/:id/follow", post(athletes::follow))
         .route("/athletes/:id/follow", delete(athletes::unfollow))
+        .route(
+            "/athletes/me/follow-requests/:id/accept",
+            post(athletes::accept_follow_request),
+        )
+        .route(
+            "/athletes/me/follow-requests/:id/decline",
+            post(athletes::decline_follow_request),
+        )
         .route("/gear", get(gear::list))
         .route("/gear", post(gear::create))
         .route("/gear/:id/retire", patch(gear::retire))

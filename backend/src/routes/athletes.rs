@@ -474,6 +474,82 @@ pub async fn unfollow(
     Ok(Json(json!({ "ok": true })))
 }
 
+pub async fn accept_follow_request(
+    State(state): State<AppState>,
+    AuthUser(user_id): AuthUser,
+    Path(follower_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let updated: Option<(Uuid,)> = sqlx::query_as(
+        r#"
+        UPDATE follows SET status = 'accepted'
+        WHERE follower_id = $1 AND following_id = $2 AND status = 'pending'
+        RETURNING follower_id
+        "#,
+    )
+    .bind(follower_id)
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await?;
+
+    if updated.is_none() {
+        return Err(AppError::NotFound);
+    }
+
+    sqlx::query(
+        r#"
+        UPDATE notifications SET read_at = now()
+        WHERE user_id = $2
+          AND kind = 'follow_request'
+          AND read_at IS NULL
+          AND payload->>'user_id' = $1::text
+        "#,
+    )
+    .bind(follower_id)
+    .bind(user_id)
+    .execute(&state.db)
+    .await?;
+
+    Ok(Json(json!({ "status": "accepted" })))
+}
+
+pub async fn decline_follow_request(
+    State(state): State<AppState>,
+    AuthUser(user_id): AuthUser,
+    Path(follower_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let deleted: Option<(Uuid,)> = sqlx::query_as(
+        r#"
+        DELETE FROM follows
+        WHERE follower_id = $1 AND following_id = $2 AND status = 'pending'
+        RETURNING follower_id
+        "#,
+    )
+    .bind(follower_id)
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await?;
+
+    if deleted.is_none() {
+        return Err(AppError::NotFound);
+    }
+
+    sqlx::query(
+        r#"
+        UPDATE notifications SET read_at = now()
+        WHERE user_id = $2
+          AND kind = 'follow_request'
+          AND read_at IS NULL
+          AND payload->>'user_id' = $1::text
+        "#,
+    )
+    .bind(follower_id)
+    .bind(user_id)
+    .execute(&state.db)
+    .await?;
+
+    Ok(Json(json!({ "status": "declined" })))
+}
+
 fn validate_optional(
     value: Option<f64>,
     minimum: f64,

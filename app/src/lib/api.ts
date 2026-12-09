@@ -238,6 +238,18 @@ export const api = {
     return apiFetch(`/api/v1/athletes/${id}/follow`, { method: 'DELETE' });
   },
 
+  acceptFollowRequest(id: string): Promise<{ status: string }> {
+    return apiFetch(`/api/v1/athletes/me/follow-requests/${id}/accept`, {
+      method: 'POST'
+    });
+  },
+
+  declineFollowRequest(id: string): Promise<{ status: string }> {
+    return apiFetch(`/api/v1/athletes/me/follow-requests/${id}/decline`, {
+      method: 'POST'
+    });
+  },
+
   gear(): Promise<Gear[]> {
     return apiFetch('/api/v1/gear');
   },

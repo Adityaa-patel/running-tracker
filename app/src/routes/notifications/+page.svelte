@@ -3,13 +3,14 @@
   import { api } from '$lib/api';
   import { session } from '$lib/auth';
   import { formatDateTime } from '$lib/format';
-  import { markAllRead, unreadNotifications } from '$lib/notifications';
+  import { markAllRead, refreshUnread, unreadNotifications } from '$lib/notifications';
   import type { Notification } from '$lib/types';
 
   let items: Notification[] = [];
   let loading = true;
   let error = '';
   let marking = false;
+  let deciding = '';
 
   onMount(load);
 
@@ -80,6 +81,24 @@
         return '/';
     }
   }
+
+  async function decide(item: Notification, accept: boolean) {
+    if (deciding) return;
+    const followerId = payloadText(item, 'user_id');
+    if (!followerId) return;
+    deciding = item.id;
+    error = '';
+    try {
+      if (accept) await api.acceptFollowRequest(followerId);
+      else await api.declineFollowRequest(followerId);
+      items = items.filter((entry) => entry.id !== item.id);
+      await refreshUnread();
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    } finally {
+      deciding = '';
+    }
+  }
 </script>
 
 <svelte:head>
@@ -116,14 +135,27 @@
 {:else}
   <div class="notification-list">
     {#each items as item (item.id)}
-      <a class="notification" class:unread={!item.read_at} href={link(item)}>
-        <span class="notification-mark" aria-hidden="true"></span>
-        <span class="notification-copy">
-          <span class="notification-message">{message(item)}</span>
-          <span class="tiny mono">{formatDateTime(item.created_at)}</span>
-        </span>
-        <span class="chip">{item.kind.replaceAll('_', ' ')}</span>
-      </a>
+      <div class="notification" class:unread={!item.read_at}>
+        <a class="notification-body" href={link(item)}>
+          <span class="notification-mark" aria-hidden="true"></span>
+          <span class="notification-copy">
+            <span class="notification-message">{message(item)}</span>
+            <span class="tiny mono">{formatDateTime(item.created_at)}</span>
+          </span>
+        </a>
+        {#if item.kind === 'follow_request'}
+          <div class="request-actions">
+            <button class="btn btn-ghost" on:click={() => decide(item, true)} disabled={deciding === item.id}>
+              Accept
+            </button>
+            <button class="btn btn-ghost" on:click={() => decide(item, false)} disabled={deciding === item.id}>
+              Decline
+            </button>
+          </div>
+        {:else}
+          <span class="chip">{item.kind.replaceAll('_', ' ')}</span>
+        {/if}
+      </div>
     {/each}
   </div>
 {/if}
@@ -135,10 +167,10 @@
   }
 
   .notification {
-    display: grid;
-    grid-template-columns: 10px minmax(0, 1fr) auto;
-    gap: 12px;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 13px 15px;
     border-bottom: 1px solid var(--border);
   }
@@ -151,11 +183,26 @@
     background: var(--surface);
   }
 
+  .notification-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .request-actions {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
   .notification-mark {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: transparent;
+    flex: 0 0 auto;
   }
 
   .notification.unread .notification-mark {
