@@ -16,7 +16,9 @@
     await initSession();
     booted = true;
     await refreshUnread();
-    poll = setInterval(refreshUnread, 60_000);
+    poll = setInterval(() => {
+      void refreshUnread();
+    }, 60_000);
   });
 
   onDestroy(() => {
