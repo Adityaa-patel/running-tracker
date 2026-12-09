@@ -305,10 +305,23 @@ pub async fn detail(
     let (kudos_count, comment_count, has_kudos) =
         common::activity_counts(&state, activity_id, viewer).await?;
 
+    let photos = sqlx::query_as::<_, crate::models::Photo>(
+        r#"
+        SELECT id, activity_id, url, caption, created_at
+        FROM activity_photos
+        WHERE activity_id = $1
+        ORDER BY created_at ASC
+        "#,
+    )
+    .bind(activity_id)
+    .fetch_all(&state.db)
+    .await?;
+
     Ok(Json(ActivityDetail {
         activity: summary,
         streams,
         efforts,
+        photos,
         kudos_count,
         comment_count,
         has_kudos,

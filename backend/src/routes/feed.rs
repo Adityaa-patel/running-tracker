@@ -118,13 +118,42 @@ pub async fn add_kudos(
     Path(activity_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     ensure_visible(&state, Some(user_id), activity_id).await?;
-    sqlx::query(
-        "INSERT INTO kudos (activity_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+
+    let activity: Option<(Uuid, String)> =
+        sqlx::query_as("SELECT user_id, title FROM activities WHERE id = $1")
+            .bind(activity_id)
+            .fetch_optional(&state.db)
+            .await?;
+
+    let inserted: Option<(Uuid,)> = sqlx::query_as(
+        "INSERT INTO kudos (activity_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING activity_id",
     )
     .bind(activity_id)
     .bind(user_id)
-    .execute(&state.db)
+    .fetch_optional(&state.db)
     .await?;
+
+    if inserted.is_some() {
+        if let Some((owner_id, title)) = activity {
+            if owner_id != user_id {
+                if let Ok(actor) = common::user_by_id(&state, user_id).await {
+                    let _ = crate::routes::notifications::create(
+                        &state,
+                        owner_id,
+                        "kudos",
+                        json!({
+                            "activity_id": activity_id,
+                            "title": title,
+                            "from": actor.username,
+                            "display_name": actor.display_name
+                        }),
+                    )
+                    .await;
+                }
+            }
+        }
+    }
+
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM kudos WHERE activity_id = $1")
         .bind(activity_id)
         .fetch_one(&state.db)
@@ -225,6 +254,32 @@ pub async fn add_comment(
     .bind(text)
     .fetch_one(&state.db)
     .await?;
+
+    let activity: Option<(Uuid, String)> =
+        sqlx::query_as("SELECT user_id, title FROM activities WHERE id = $1")
+            .bind(activity_id)
+            .fetch_optional(&state.db)
+            .await?;
+
+    if let Some((owner_id, title)) = activity {
+        if owner_id != user_id {
+            let excerpt: String = text.chars().take(80).collect();
+            let _ = crate::routes::notifications::create(
+                &state,
+                owner_id,
+                "comment",
+                json!({
+                    "activity_id": activity_id,
+                    "title": title,
+                    "comment_id": comment.id,
+                    "excerpt": excerpt,
+                    "from": comment.username,
+                    "display_name": comment.display_name
+                }),
+            )
+            .await;
+        }
+    }
 
     Ok(Json(comment))
 }

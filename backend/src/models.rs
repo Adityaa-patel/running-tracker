@@ -25,6 +25,16 @@ pub struct User {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct AthleteSummary {
+    pub id: Uuid,
+    pub username: String,
+    pub display_name: String,
+    pub avatar_url: Option<String>,
+    pub city: Option<String>,
+    pub country: Option<String>,
+}
+
 impl User {
     pub const SELECT: &'static str = r#"
         SELECT
@@ -131,10 +141,46 @@ pub struct ActivityDetail {
     pub activity: ActivitySummary,
     pub streams: Vec<StreamPoint>,
     pub efforts: Vec<EffortView>,
+    pub photos: Vec<Photo>,
     pub kudos_count: i64,
     pub comment_count: i64,
     pub has_kudos: bool,
     pub is_owner: bool,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct Photo {
+    pub id: Uuid,
+    pub activity_id: Uuid,
+    pub url: String,
+    pub caption: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct Goal {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub title: String,
+    pub metric: String,
+    pub period: String,
+    pub sport_type: Option<String>,
+    pub target_value: f64,
+    pub starts_on: NaiveDate,
+    pub ends_on: NaiveDate,
+    pub active: bool,
+    pub created_at: DateTime<Utc>,
+    pub current_value: f64,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct Notification {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub kind: String,
+    pub payload: Value,
+    pub read_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, FromRow)]

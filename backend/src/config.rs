@@ -12,6 +12,7 @@ pub struct Config {
     pub s3_secret_key: String,
     pub s3_bucket: String,
     pub s3_region: String,
+    pub s3_public_url: String,
     pub martin_url: String,
 }
 
@@ -35,6 +36,7 @@ impl Config {
             s3_secret_key: env("S3_SECRET_KEY", "veloce-secret"),
             s3_bucket: env("S3_BUCKET", "veloce"),
             s3_region: env("S3_REGION", "us-east-1"),
+            s3_public_url: env("S3_PUBLIC_URL", "http://localhost:9000"),
             martin_url: env("MARTIN_URL", "http://localhost:3000"),
         })
     }

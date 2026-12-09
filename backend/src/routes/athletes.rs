@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     Json,
 };
 use serde::Deserialize;
@@ -9,10 +9,19 @@ use uuid::Uuid;
 use crate::{
     auth::{AuthUser, OptionalUser},
     error::AppError,
-    models::{AthleteStats, FeedItem, FollowCounts, Gear, ProfileResponse, TrainingWeek, User},
+    models::{
+        AthleteStats, AthleteSummary, FeedItem, FollowCounts, Gear, ProfileResponse,
+        TrainingWeek, User,
+    },
     routes::common,
     state::AppState,
 };
+
+#[derive(Debug, Deserialize)]
+pub struct SearchQuery {
+    pub q: Option<String>,
+    pub limit: Option<i64>,
+}
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateProfileRequest {
@@ -41,8 +50,7 @@ pub async fn profile(
     State(state): State<AppState>,
     OptionalUser(viewer): OptionalUser,
     Path(username): Path<String>,
-) -> Result<Json<ProfileResponse>, AppError> {
-    let mut user = common::user_by_username(&state, &username).await?;
+) -> Result<Json<ProfileResponse>, AppError> {    let mut user = common::user_by_username(&state, &username).await?;
     let is_owner = viewer == Some(user.id);
 
     if !is_owner {
@@ -312,6 +320,76 @@ pub async fn update_privacy(
     Ok(Json(common::user_by_id(&state, user_id).await?))
 }
 
+pub async fn search(
+    State(state): State<AppState>,
+    Query(query): Query<SearchQuery>,
+) -> Result<Json<Vec<AthleteSummary>>, AppError> {
+    let term = query.q.unwrap_or_default().trim().to_string();
+    if term.len() < 2 {
+        return Ok(Json(Vec::new()));
+    }
+    let limit = query.limit.unwrap_or(20).clamp(1, 50);
+    let pattern = format!("%{term}%");
+
+    let athletes = sqlx::query_as::<_, AthleteSummary>(
+        r#"
+        SELECT id, username, display_name, avatar_url, city, country
+        FROM users
+        WHERE username ILIKE $1 OR display_name ILIKE $1
+        ORDER BY username ASC
+        LIMIT $2
+        "#,
+    )
+    .bind(pattern)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await?;
+
+    Ok(Json(athletes))
+}
+
+pub async fn followers(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+) -> Result<Json<Vec<AthleteSummary>>, AppError> {
+    let user = common::user_by_username(&state, &username).await?;
+    let rows = sqlx::query_as::<_, AthleteSummary>(
+        r#"
+        SELECT u.id, u.username, u.display_name, u.avatar_url, u.city, u.country
+        FROM follows f
+        JOIN users u ON u.id = f.follower_id
+        WHERE f.following_id = $1 AND f.status = 'accepted'
+        ORDER BY f.created_at DESC
+        LIMIT 500
+        "#,
+    )
+    .bind(user.id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(rows))
+}
+
+pub async fn following(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+) -> Result<Json<Vec<AthleteSummary>>, AppError> {
+    let user = common::user_by_username(&state, &username).await?;
+    let rows = sqlx::query_as::<_, AthleteSummary>(
+        r#"
+        SELECT u.id, u.username, u.display_name, u.avatar_url, u.city, u.country
+        FROM follows f
+        JOIN users u ON u.id = f.following_id
+        WHERE f.follower_id = $1 AND f.status = 'accepted'
+        ORDER BY f.created_at DESC
+        LIMIT 500
+        "#,
+    )
+    .bind(user.id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(rows))
+}
+
 pub async fn follow(
     State(state): State<AppState>,
     AuthUser(user_id): AuthUser,
@@ -337,6 +415,14 @@ pub async fn follow(
         "accepted"
     };
 
+    let existing: Option<(String,)> = sqlx::query_as(
+        "SELECT status FROM follows WHERE follower_id = $1 AND following_id = $2",
+    )
+    .bind(user_id)
+    .bind(target_id)
+    .fetch_optional(&state.db)
+    .await?;
+
     sqlx::query(
         r#"
         INSERT INTO follows (follower_id, following_id, status)
@@ -350,6 +436,27 @@ pub async fn follow(
     .bind(status)
     .execute(&state.db)
     .await?;
+
+    if existing.is_none() {
+        if let Ok(actor) = common::user_by_id(&state, user_id).await {
+            let kind = if status == "pending" {
+                "follow_request"
+            } else {
+                "new_follower"
+            };
+            let _ = crate::routes::notifications::create(
+                &state,
+                target_id,
+                kind,
+                json!({
+                    "user_id": user_id,
+                    "username": actor.username,
+                    "display_name": actor.display_name
+                }),
+            )
+            .await;
+        }
+    }
 
     Ok(Json(json!({ "status": status })))
 }

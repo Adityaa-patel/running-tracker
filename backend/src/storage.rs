@@ -12,7 +12,7 @@ use crate::{config::Config, error::AppError};
 pub struct Storage {
     client: Client,
     bucket: String,
-    endpoint: String,
+    public_endpoint: String,
 }
 
 impl Storage {
@@ -36,7 +36,7 @@ impl Storage {
         Self {
             client: Client::from_conf(s3_config),
             bucket: config.s3_bucket.clone(),
-            endpoint: config.s3_endpoint.trim_end_matches('/').to_string(),
+            public_endpoint: config.s3_public_url.trim_end_matches('/').to_string(),
         }
     }
 
@@ -139,6 +139,6 @@ impl Storage {
     }
 
     pub fn public_url(&self, key: &str) -> String {
-        format!("{}/{}/{}", self.endpoint, self.bucket, key)
+        format!("{}/{}/{}", self.public_endpoint, self.bucket, key)
     }
 }

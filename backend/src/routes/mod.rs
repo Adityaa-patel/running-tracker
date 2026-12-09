@@ -7,7 +7,10 @@ pub mod clubs;
 pub mod common;
 pub mod feed;
 pub mod gear;
+pub mod goals;
 pub mod heatmap;
+pub mod notifications;
+pub mod photos;
 pub mod segments;
 pub mod ws;
 
@@ -29,6 +32,9 @@ pub fn router() -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/athletes/me", patch(athletes::update_me))
         .route("/athletes/me/privacy", patch(athletes::update_privacy))
+        .route("/athletes", get(athletes::search))
+        .route("/athletes/:username/followers", get(athletes::followers))
+        .route("/athletes/:username/following", get(athletes::following))
         .route("/athletes/:username", get(athletes::profile))
         .route("/athletes/:id/follow", post(athletes::follow))
         .route("/athletes/:id/follow", delete(athletes::unfollow))
@@ -49,6 +55,8 @@ pub fn router() -> Router<AppState> {
         .route("/activities/:id/kudos", delete(feed::remove_kudos))
         .route("/activities/:id/comments", get(feed::comments))
         .route("/activities/:id/comments", post(feed::add_comment))
+        .route("/activities/:id/photos", post(photos::upload))
+        .route("/photos/:id", delete(photos::delete))
         .route("/segments/explore", get(segments::explore))
         .route("/segments", post(segments::create))
         .route("/segments/:id", get(segments::detail))
@@ -59,9 +67,15 @@ pub fn router() -> Router<AppState> {
         .route("/clubs/:id/leaderboard", get(clubs::leaderboard))
         .route("/challenges", get(challenges::list))
         .route("/challenges/:id/join", post(challenges::join))
+        .route("/goals", get(goals::list))
+        .route("/goals", post(goals::create))
+        .route("/goals/:id", patch(goals::toggle))
+        .route("/goals/:id", delete(goals::delete))
         .route("/beacon/:token", get(beacon::view))
         .route("/beacon/:token/subscribe", get(ws::beacon::subscribe))
         .route("/heatmap/:z/:x/:y", get(heatmap::tile))
+        .route("/notifications", get(notifications::list))
+        .route("/notifications/read", post(notifications::mark_read))
 }
 
 pub async fn health() -> Json<Value> {
