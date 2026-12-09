@@ -73,25 +73,32 @@ pub async fn match_activity(state: &AppState, activity_id: Uuid) -> Result<usize
               AND s.segment_geom && ST_Expand(r.route_geom, 0.0005)
               AND ST_DWithin(r.route_geom::geography, s.start_point, 20)
               AND ST_DWithin(r.route_geom::geography, s.end_point, 20)
+        ),
+        ridden AS (
+            SELECT
+                segment_id,
+                segment_geom,
+                ST_LineSubstring(route_geom, f_start, f_end) AS ride_geom
+            FROM nearby
+            WHERE f_start < f_end
+        ),
+        measured AS (
+            SELECT
+                segment_id,
+                ST_Length(ride_geom::geography) AS length_m,
+                ST_Length(
+                    ST_Intersection(
+                        ride_geom,
+                        ST_Buffer(segment_geom::geography, 20)::geometry
+                    )::geography
+                ) AS covered_m
+            FROM ridden
         )
         SELECT
             segment_id,
-            f_start,
-            f_end,
-            CASE
-                WHEN ST_Length(ST_LineSubstring(route_geom, f_start, f_end)::geography) > 0
-                THEN ST_Length(
-                        ST_Intersection(
-                            ST_LineSubstring(route_geom, f_start, f_end),
-                            ST_Buffer(segment_geom::geography, 20)::geometry
-                        )::geography
-                     )
-                     / ST_Length(ST_LineSubstring(route_geom, f_start, f_end)::geography)
-                ELSE 0
-            END AS coverage,
-            ST_Length(ST_LineSubstring(route_geom, f_start, f_end)::geography) AS length_m
-        FROM nearby
-        WHERE f_start < f_end
+            CASE WHEN length_m > 0 THEN covered_m / length_m ELSE 0 END AS coverage,
+            length_m
+        FROM measured
         "#,
     )
     .bind(activity_id)
@@ -208,44 +215,61 @@ pub async fn match_activity(state: &AppState, activity_id: Uuid) -> Result<usize
     }
 
     if !affected_segments.is_empty() {
-        affected_segments.sort_unstable();
-        affected_segments.dedup();
-
-        sqlx::query(
-            r#"
-            UPDATE segment_efforts e
-            SET is_kom = FALSE
-            WHERE e.segment_id = ANY($1)
-            "#,
-        )
-        .bind(&affected_segments)
-        .execute(&state.db)
-        .await?;
-
-        sqlx::query(
-            r#"
-            WITH best AS (
-                SELECT DISTINCT ON (segment_id) id
-                FROM segment_efforts
-                WHERE segment_id = ANY($1)
-                ORDER BY segment_id, elapsed_seconds ASC
-            )
-            UPDATE segment_efforts e
-            SET is_kom = TRUE
-            FROM best
-            WHERE e.id = best.id
-            "#,
-        )
-        .bind(&affected_segments)
-        .execute(&state.db)
-        .await?;
-
-        for segment_id in &affected_segments {
-            leaderboard::rebuild(&state.redis, &state.db, *segment_id).await?;
-        }
+        refresh_segment_rankings(state, &affected_segments).await?;
     }
 
     Ok(matched)
+}
+
+/// Recompute the KOM flag and Redis sorted set for the given segments. Used after
+/// matching a new activity and after deleting one, so the board cannot keep a
+/// time that no longer exists in Postgres.
+pub async fn refresh_segment_rankings(
+    state: &AppState,
+    segment_ids: &[Uuid],
+) -> Result<(), AppError> {
+    if segment_ids.is_empty() {
+        return Ok(());
+    }
+
+    let mut ids = segment_ids.to_vec();
+    ids.sort_unstable();
+    ids.dedup();
+
+    sqlx::query(
+        r#"
+        UPDATE segment_efforts e
+        SET is_kom = FALSE
+        WHERE e.segment_id = ANY($1)
+        "#,
+    )
+    .bind(&ids)
+    .execute(&state.db)
+    .await?;
+
+    sqlx::query(
+        r#"
+        WITH best AS (
+            SELECT DISTINCT ON (segment_id) id
+            FROM segment_efforts
+            WHERE segment_id = ANY($1)
+            ORDER BY segment_id, elapsed_seconds ASC
+        )
+        UPDATE segment_efforts e
+        SET is_kom = TRUE
+        FROM best
+        WHERE e.id = best.id
+        "#,
+    )
+    .bind(&ids)
+    .execute(&state.db)
+    .await?;
+
+    for segment_id in ids {
+        leaderboard::rebuild(&state.redis, &state.db, segment_id).await?;
+    }
+
+    Ok(())
 }
 
 async fn load_activity(

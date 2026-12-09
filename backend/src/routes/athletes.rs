@@ -232,14 +232,14 @@ pub async fn update_me(
         r#"
         UPDATE users SET
             display_name = coalesce($1, display_name),
-            bio = coalesce($2, bio),
-            city = coalesce($3, city),
-            country = coalesce($4, country),
+            bio = CASE WHEN $2::text IS NULL THEN bio WHEN $2 = '' THEN NULL ELSE $2 END,
+            city = CASE WHEN $3::text IS NULL THEN city WHEN $3 = '' THEN NULL ELSE $3 END,
+            country = CASE WHEN $4::text IS NULL THEN country WHEN $4 = '' THEN NULL ELSE $4 END,
             weight_kg = coalesce($5, weight_kg),
             ftp_watts = coalesce($6, ftp_watts),
             max_hr = coalesce($7, max_hr),
             resting_hr = coalesce($8, resting_hr),
-            avatar_url = coalesce($9, avatar_url),
+            avatar_url = CASE WHEN $9::text IS NULL THEN avatar_url WHEN $9 = '' THEN NULL ELSE $9 END,
             privacy_default = coalesce($10, privacy_default)
         WHERE id = $11
         "#,
