@@ -45,6 +45,10 @@ MapLibre ◄── Martin ◄── get_heatmap_tiles ◄── public_route_geo
 - **Seed data** (`backend/src/bin/seed.rs`) with two synthetic but terrain-shaped
   routes in Chamonix and Marin, demo athletes, gear, clubs, challenges, segments,
   efforts, kudos, and comments.
+- **Goals, notifications, photos, search, follower lists, and sharing** are wired
+  end to end. Goals recalculate from activities, notifications are created by
+  follows/kudos/comments/KOM changes, photos are uploaded to MinIO, and athletes
+  can be searched by username or display name.
 
 ## Stack notes
 
@@ -91,7 +95,7 @@ backend/
 infra/
   docker-compose.yml
   martin/config.yaml
-  migrations/      001 extensions through 006 heatmap function
+  migrations/      001 extensions through 007 goals and photos
   seed/            generated GPX routes and the generator
 app/
   src/routes/      feed, upload, recorder, activity, segments, heatmap, ...
@@ -189,7 +193,12 @@ Node for the client.
 - **Heatmap** (`/heatmap`): Martin MVT layer for public traces, an authenticated
   API tile route for the personal layer, per-sport.
 - **Profile** (`/athletes/:username`): 52-week training log, gear mileage, recent
-  activities, follow state.
+  activities, follow state, follower and following lists.
+- **People** (`/people`): athlete search by username or display name.
+- **Goals** (`/goals`): weekly, monthly, and yearly distance, climbing, moving-time,
+  or activity-count targets with live progress.
+- **Notifications** (`/notifications`): follows, kudos, comments, and segment
+  records. The header badge polls the same endpoint.
 - **Settings** (`/settings`): athlete metrics, privacy zone, gear.
 - **Clubs and challenges** (`/clubs`, `/challenges`): weekly club boards and
   progress that updates from activity ingestion.
@@ -242,6 +251,13 @@ landing page.
 - Rust unit tests live beside the Kalman filter, smoothing, polyline encoder,
   and pipeline (`cargo test` in `backend`).
 - The client type-checks with `npm run check` and builds with `npm run build`.
+- `scripts/smoke.ps1` exercises health, login, feed, goals, notifications,
+  athlete search, and one activity detail against a running API:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\smoke.ps1
+  ```
+
 - There is no browser test suite yet. The recorder is the obvious place to add
   one, since it has permission, offline, and reconnect states that are hard to
   eyeball.
