@@ -10,8 +10,8 @@ use crate::{
     auth::{AuthUser, OptionalUser},
     error::AppError,
     models::{
-        AthleteStats, AthleteSummary, FeedItem, FollowCounts, Gear, ProfileResponse,
-        TrainingWeek, User,
+        AthleteStats, AthleteSummary, BestEffortRecord, FeedItem, FollowCounts, Gear,
+        ProfileResponse, TrainingWeek, User,
     },
     routes::common,
     state::AppState,
@@ -209,12 +209,39 @@ pub async fn profile(
     .fetch_all(&state.db)
     .await?;
 
+    let records = sqlx::query_as::<_, BestEffortRecord>(
+        r#"
+        WITH best AS (
+            SELECT DISTINCT ON (e.distance_meters)
+                e.distance_meters,
+                e.elapsed_seconds,
+                e.achieved_at,
+                e.activity_id,
+                a.title
+            FROM activity_best_efforts e
+            JOIN activities a ON a.id = e.activity_id
+            WHERE e.user_id = $1
+              AND ($2 OR a.visibility = 'public' OR (a.visibility = 'followers' AND $3))
+            ORDER BY e.distance_meters ASC, e.elapsed_seconds ASC
+        )
+        SELECT distance_meters, elapsed_seconds, achieved_at, activity_id, title
+        FROM best
+        ORDER BY distance_meters ASC
+        "#,
+    )
+    .bind(user.id)
+    .bind(is_owner)
+    .bind(follows)
+    .fetch_all(&state.db)
+    .await?;
+
     Ok(Json(ProfileResponse {
         user,
         stats,
         follow,
         gear,
         training_log,
+        records,
         recent,
     }))
 }

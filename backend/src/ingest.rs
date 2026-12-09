@@ -79,6 +79,7 @@ pub(crate) async fn insert_processed_activity(
     .await?;
 
     insert_streams(&mut tx, activity_id, processed).await?;
+    insert_best_efforts(&mut tx, activity_id, user_id, processed).await?;
 
     apply_side_effects(
         &mut tx,
@@ -173,8 +174,7 @@ pub(crate) async fn update_activity_from_pipeline(
     tx: &mut Transaction<'_, Postgres>,
     activity_id: Uuid,
     processed: &PipelineOutput,
-) -> Result<(), AppError> {
-    let splits = serde_json::to_value(&processed.splits)
+) -> Result<(), AppError> {    let splits = serde_json::to_value(&processed.splits)
         .map_err(|_| AppError::Internal("could not serialize splits".into()))?;
 
     sqlx::query(
@@ -224,6 +224,38 @@ pub(crate) async fn update_activity_from_pipeline(
     .bind(splits)
     .execute(&mut **tx)
     .await?;
+
+    Ok(())
+}
+
+pub(crate) async fn insert_best_efforts(
+    tx: &mut Transaction<'_, Postgres>,
+    activity_id: Uuid,
+    user_id: Uuid,
+    processed: &PipelineOutput,
+) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM activity_best_efforts WHERE activity_id = $1")
+        .bind(activity_id)
+        .execute(&mut **tx)
+        .await?;
+
+    for effort in &processed.best_efforts {
+        sqlx::query(
+            r#"
+            INSERT INTO activity_best_efforts (
+                activity_id, user_id, distance_meters, elapsed_seconds, achieved_at
+            ) VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (activity_id, distance_meters) DO NOTHING
+            "#,
+        )
+        .bind(activity_id)
+        .bind(user_id)
+        .bind(effort.distance_meters)
+        .bind(effort.elapsed_seconds)
+        .bind(processed.start_time)
+        .execute(&mut **tx)
+        .await?;
+    }
 
     Ok(())
 }

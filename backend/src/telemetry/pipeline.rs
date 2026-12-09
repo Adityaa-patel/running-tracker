@@ -43,6 +43,7 @@ pub struct PipelineOutput {
     pub public_route_wkt: Option<String>,
     pub encoded_polyline: Option<String>,
     pub splits: Vec<Split>,
+    pub best_efforts: Vec<super::efforts::BestEffort>,
     pub public_start_index: Option<usize>,
     pub public_end_index: Option<usize>,
 }
@@ -214,6 +215,7 @@ pub fn process(
     let public_route_wkt = public_slice.and_then(privacy::wkt_linestring_z);
     let encoded_polyline = public_slice.and_then(privacy::encode_polyline);
     let split_list = super::splits::compute(&points);
+    let best_efforts = super::efforts::compute(&points);
 
     Ok(PipelineOutput {
         points,
@@ -236,6 +238,7 @@ pub fn process(
         public_route_wkt,
         encoded_polyline,
         splits: split_list,
+        best_efforts,
         public_start_index,
         public_end_index,
     })

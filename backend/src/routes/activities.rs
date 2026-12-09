@@ -16,7 +16,7 @@ use crate::{
     auth::{AuthUser, OptionalUser},
     error::AppError,
     ingest::{
-        apply_side_effects, insert_processed_activity, insert_streams,
+        apply_side_effects, insert_best_efforts, insert_processed_activity, insert_streams,
         recompute_challenges, update_activity_from_pipeline,
     },
     models::{ActivityDetail, ActivitySummary, EffortView},
@@ -680,6 +680,7 @@ pub async fn live_finish(
 
     insert_streams(&mut tx, activity_id, &processed).await?;
     update_activity_from_pipeline(&mut tx, activity_id, &processed).await?;
+    insert_best_efforts(&mut tx, activity_id, user_id, &processed).await?;
     if gear_id.is_some() {
         sqlx::query("UPDATE activities SET gear_id = $2 WHERE id = $1")
             .bind(activity_id)

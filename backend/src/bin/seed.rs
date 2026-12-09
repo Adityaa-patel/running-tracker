@@ -543,6 +543,24 @@ async fn insert_activity(
             .await?;
     }
 
+    for effort in &processed.best_efforts {
+        sqlx::query(
+            r#"
+            INSERT INTO activity_best_efforts (
+                activity_id, user_id, distance_meters, elapsed_seconds, achieved_at
+            ) VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (activity_id, distance_meters) DO NOTHING
+            "#,
+        )
+        .bind(activity_id)
+        .bind(user_id)
+        .bind(effort.distance_meters)
+        .bind(effort.elapsed_seconds)
+        .bind(processed.start_time)
+        .execute(&mut *tx)
+        .await?;
+    }
+
     tx.commit().await?;
     Ok((activity_id, processed))
 }

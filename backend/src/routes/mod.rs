@@ -2,6 +2,7 @@ pub mod activities;
 pub mod athletes;
 pub mod auth;
 pub mod beacon;
+pub mod calendar;
 pub mod challenges;
 pub mod clubs;
 pub mod common;
@@ -32,6 +33,7 @@ pub fn router() -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/athletes/me", patch(athletes::update_me))
         .route("/athletes/me/privacy", patch(athletes::update_privacy))
+        .route("/athletes/me/calendar", get(calendar::month))
         .route("/athletes", get(athletes::search))
         .route("/athletes/:username/followers", get(athletes::followers))
         .route("/athletes/:username/following", get(athletes::following))

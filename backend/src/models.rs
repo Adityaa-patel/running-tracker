@@ -184,6 +184,27 @@ pub struct Notification {
 }
 
 #[derive(Debug, Clone, Serialize, FromRow)]
+pub struct BestEffortRecord {
+    pub distance_meters: f64,
+    pub elapsed_seconds: f64,
+    pub achieved_at: DateTime<Utc>,
+    pub activity_id: Uuid,
+    pub title: String,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct CalendarActivity {
+    pub id: Uuid,
+    pub title: String,
+    pub sport_type: String,
+    pub visibility: String,
+    pub start_time: DateTime<Utc>,
+    pub distance_meters: f64,
+    pub moving_seconds: i32,
+    pub elevation_gain_meters: f64,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
 pub struct Segment {
     pub id: Uuid,
     pub creator_id: Uuid,
@@ -304,5 +325,6 @@ pub struct ProfileResponse {
     pub follow: FollowCounts,
     pub gear: Vec<Gear>,
     pub training_log: Vec<TrainingWeek>,
+    pub records: Vec<BestEffortRecord>,
     pub recent: Vec<FeedItem>,
 }
