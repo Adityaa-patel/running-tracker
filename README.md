@@ -9,6 +9,10 @@ link for the "send this to someone before I head out" case.
 The name is just Italian for fast. The UI is meant to feel like a bike computer,
 not a dashboard.
 
+Scope is tracked in [`ROADMAP.md`](./ROADMAP.md). Anything in the navigation is
+backed by an API route and persistence. Partial or unbuilt features live there,
+not in a placeholder screen.
+
 ```
 GPX / FIT / live points
         │
@@ -197,8 +201,8 @@ Node for the client.
 - **People** (`/people`): athlete search by username or display name.
 - **Goals** (`/goals`): weekly, monthly, and yearly distance, climbing, moving-time,
   or activity-count targets with live progress.
-- **Notifications** (`/notifications`): follows, kudos, comments, and segment
-  records. The header badge polls the same endpoint.
+- **Notifications** (`/notifications`): follows, follow requests with accept/decline,
+  kudos, comments, and segment records. The header badge polls the same endpoint.
 - **Settings** (`/settings`): athlete metrics, privacy zone, gear.
 - **Clubs and challenges** (`/clubs`, `/challenges`): weekly club boards and
   progress that updates from activity ingestion.
