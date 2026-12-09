@@ -16,6 +16,9 @@ features do not get placeholder screens.
   sharing, GPX export.
 - Follows, follow requests with accept/decline, follower and following lists,
   athlete search.
+- Distance best efforts at 1K, 5K, 10K, half, and marathon, computed from the
+  stream and shown on profiles.
+- Month calendar with daily activity entries and monthly totals.
 - Segments: creation, backfill, PostGIS matching, PR ranks, KOM flags, Redis
   leaderboards.
 - Clubs with weekly leaderboards; challenges with join and automatic progress.
@@ -62,8 +65,8 @@ These exist but do not yet cover the full behavior a mature app would have.
 - **Export** is GPX. FIT export and bulk export are not implemented.
 - **Units** are metric only. Imperial formatting is not implemented across the
   client.
-- **Calendar** is a 52-week training log, not a month-by-month activity
-  calendar.
+- **Calendar** shows activities and totals but has no planned workouts or
+  drag-to-reschedule.
 - **Training plans** are not started. There is no plan model, scheduling, or
   adaptive coaching.
 - **Route planning** is not started. Heatmaps and segment exploration are not
@@ -72,8 +75,9 @@ These exist but do not yet cover the full behavior a mature app would have.
   an after-the-fact worker.
 - **Audio cues** and voice coaching are not implemented. Those belong in the
   native shell, not the web view.
-- **Best efforts** across 1K, 5K, 10K, half, and marathon are not implemented.
-  Segment PRs are implemented, distance-window PRs are not.
+- **Best efforts** are distance-only and calculated from imported streams.
+  Manual workouts do not produce them, and there is no age/weight grading or
+  race prediction.
 - **Account lifecycle** is missing email verification, password reset, account
   deletion, and session/device management.
 - **Abuse controls** are missing block, mute, report, and content moderation.

@@ -40,6 +40,7 @@
     { href: '/clubs', label: 'Clubs' },
     { href: '/challenges', label: 'Challenges' },
     { href: '/goals', label: 'Goals' },
+    { href: '/calendar', label: 'Calendar' },
     { href: '/people', label: 'Athletes' }
   ];
 

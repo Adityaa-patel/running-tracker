@@ -2,8 +2,7 @@
   import { page } from '$app/stores';
   import { api } from '$lib/api';
   import { session } from '$lib/auth';
-  import { formatKilometres, formatDuration } from '$lib/format';
-  import type { ProfileResponse } from '$lib/types';
+  import { formatKilometres, formatDuration, formatPace } from '$lib/format';  import type { ProfileResponse } from '$lib/types';
   import TrainingLog from '$lib/components/TrainingLog.svelte';
   import ActivityCard from '$lib/components/ActivityCard.svelte';
 
@@ -71,6 +70,15 @@
   }
 
   $: isSelf = $session?.user.username === profile?.user.username;
+
+  function effortLabel(distance: number): string {
+    if (distance === 1000) return '1 km';
+    if (distance === 5000) return '5 km';
+    if (distance === 10000) return '10 km';
+    if (distance === 21097.5) return 'Half';
+    if (distance === 42195) return 'Marathon';
+    return `${(distance / 1000).toFixed(1)} km`;
+  }
 </script>
 
 <svelte:head>
@@ -182,12 +190,35 @@
     </section>
   </div>
 
+  <section class="panel records">
+    <div class="panel-head">
+      <span class="eyebrow">Personal bests</span>
+      <span class="mono tiny">{profile.records.length}</span>
+    </div>
+    {#if profile.records.length === 0}
+      <div class="panel-body tiny">
+        No distance best efforts yet. Activities shorter than 1 km do not produce one.
+      </div>
+    {:else}
+      <div class="record-grid">
+        {#each profile.records as record}
+          <a class="record" href={`/activities/${record.activity_id}`}>
+            <span class="eyebrow">{effortLabel(record.distance_meters)}</span>
+            <span class="metric-value">{formatDuration(record.elapsed_seconds)}</span>
+            <span class="tiny mono">
+              {formatPace(record.distance_meters / record.elapsed_seconds)} /km · {record.title}
+            </span>
+          </a>
+        {/each}
+      </div>
+    {/if}
+  </section>
+
   <section class="recent">
     <div class="section-head">
       <span class="eyebrow">Recent activities</span>
       <span class="mono tiny">{profile.recent.length}</span>
-    </div>
-    {#if profile.recent.length === 0}
+    </div>    {#if profile.recent.length === 0}
       <div class="empty tiny">Nothing visible yet.</div>
     {:else}
       <div class="feed">
@@ -283,6 +314,42 @@
     margin-bottom: 10px;
   }
 
+  .records {
+    margin-bottom: 24px;
+  }
+
+  .record-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    border-top: 1px solid var(--border);
+  }
+
+  .record {
+    display: grid;
+    gap: 4px;
+    padding: 12px 13px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .record:last-child {
+    border-right: 0;
+  }
+
+  .record:hover {
+    background: var(--accent-soft);
+  }
+
+  .record .metric-value {
+    font-size: 22px;
+  }
+
+  .record .tiny {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .feed {
     display: grid;
     gap: 14px;
@@ -315,6 +382,10 @@
 
     .profile-lower {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .record-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

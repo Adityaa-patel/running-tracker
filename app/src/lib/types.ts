@@ -259,7 +259,27 @@ export interface ProfileResponse {
   follow: FollowCounts;
   gear: Gear[];
   training_log: TrainingWeek[];
+  records: BestEffortRecord[];
   recent: FeedItem[];
+}
+
+export interface BestEffortRecord {
+  distance_meters: number;
+  elapsed_seconds: number;
+  achieved_at: string;
+  activity_id: string;
+  title: string;
+}
+
+export interface CalendarActivity {
+  id: string;
+  title: string;
+  sport_type: Sport;
+  visibility: Visibility;
+  start_time: string;
+  distance_meters: number;
+  moving_seconds: number;
+  elevation_gain_meters: number;
 }
 
 export interface Club {

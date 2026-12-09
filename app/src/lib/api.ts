@@ -4,6 +4,7 @@ import type {
   AthleteSummary,
   AuthResponse,
   BeaconView,
+  CalendarActivity,
   Challenge,
   Club,
   ClubLeaderboardEntry,
@@ -214,6 +215,10 @@ export const api = {
 
   following(username: string): Promise<AthleteSummary[]> {
     return apiFetch(`/api/v1/athletes/${encodeURIComponent(username)}/following`);
+  },
+
+  calendar(year: number, month: number): Promise<CalendarActivity[]> {
+    return apiFetch(`/api/v1/athletes/me/calendar?year=${year}&month=${month}`);
   },
 
   updateMe(body: Record<string, unknown>): Promise<User> {

@@ -99,7 +99,7 @@ backend/
 infra/
   docker-compose.yml
   martin/config.yaml
-  migrations/      001 extensions through 007 goals and photos
+  migrations/      001 extensions through 008 best efforts
   seed/            generated GPX routes and the generator
 app/
   src/routes/      feed, upload, recorder, activity, segments, heatmap, ...
@@ -196,8 +196,10 @@ Node for the client.
   index, climb category, leaderboard filters, KOM marking.
 - **Heatmap** (`/heatmap`): Martin MVT layer for public traces, an authenticated
   API tile route for the personal layer, per-sport.
-- **Profile** (`/athletes/:username`): 52-week training log, gear mileage, recent
-  activities, follow state, follower and following lists.
+- **Profile** (`/athletes/:username`): 52-week training log, personal bests,
+  gear mileage, recent activities, follow state, follower and following lists.
+- **Calendar** (`/calendar`): month grid with daily activities and monthly
+  distance, climbing, moving time, and activity totals.
 - **People** (`/people`): athlete search by username or display name.
 - **Goals** (`/goals`): weekly, monthly, and yearly distance, climbing, moving-time,
   or activity-count targets with live progress.
