@@ -12,6 +12,7 @@
   let error = '';
   let loadedUsername = '';
   let followBusy = false;
+  let requested = false;
 
   $: username = $page.params.username ?? '';
   $: if (username && username !== loadedUsername) void load();
@@ -23,6 +24,7 @@
     error = '';
     try {
       profile = await api.profile(username);
+      requested = false;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -37,6 +39,7 @@
     try {
       if (following) {
         await api.unfollow(profile.user.id);
+        requested = false;
         profile = {
           ...profile,
           follow: {
@@ -47,6 +50,7 @@
         };
       } else {
         const result = await api.follow(profile.user.id);
+        requested = result.status === 'pending';
         profile = {
           ...profile,
           follow: {
@@ -101,8 +105,13 @@
       {#if isSelf}
         <a class="btn" href="/settings">Edit athlete</a>
       {:else if $session}
-        <button class="btn" class:btn-primary={!profile.follow.is_following} on:click={toggleFollow} disabled={followBusy}>
-          {profile.follow.is_following ? 'Unfollow' : 'Follow'}
+        <button
+          class="btn"
+          class:btn-primary={!profile.follow.is_following && !requested}
+          on:click={toggleFollow}
+          disabled={followBusy || requested}
+        >
+          {requested ? 'Requested' : profile.follow.is_following ? 'Unfollow' : 'Follow'}
         </button>
       {:else}
         <a class="btn" href="/login">Sign in to follow</a>

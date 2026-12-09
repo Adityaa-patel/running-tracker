@@ -6,6 +6,7 @@
   import type { CommentView } from '$lib/types';
 
   export let activityId: string;
+  export let oncount: ((count: number) => void) | null = null;
 
   let comments: CommentView[] = [];
   let body = '';
@@ -30,6 +31,7 @@
     try {
       const comment = await api.addComment(activityId, body.trim());
       comments = [...comments, comment];
+      oncount?.(comments.length);
       body = '';
     } catch (err) {
       error = String(err);

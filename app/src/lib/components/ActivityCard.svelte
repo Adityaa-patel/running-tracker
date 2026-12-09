@@ -107,7 +107,10 @@
   </footer>
 
   {#if showComments}
-    <CommentThread activityId={item.id} />
+    <CommentThread
+      activityId={item.id}
+      oncount={(count) => (item = { ...item, comment_count: count })}
+    />
   {/if}
 </article>
 

@@ -94,14 +94,14 @@
     try {
       const user = await api.updateMe({
         display_name: form.display_name,
-        bio: form.bio || null,
-        city: form.city || null,
-        country: form.country || null,
+        bio: form.bio.trim(),
+        city: form.city.trim(),
+        country: form.country.trim(),
         weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
         ftp_watts: form.ftp_watts ? Number(form.ftp_watts) : null,
         max_hr: form.max_hr ? Number(form.max_hr) : null,
         resting_hr: form.resting_hr ? Number(form.resting_hr) : null,
-        avatar_url: form.avatar_url || null,
+        avatar_url: form.avatar_url.trim(),
         privacy_default: form.privacy_default
       });
       session.update((current) => (current ? { ...current, user } : current));

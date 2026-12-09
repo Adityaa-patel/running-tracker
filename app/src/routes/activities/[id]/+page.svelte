@@ -14,7 +14,7 @@
     gradientColor,
     sportLabel
   } from '$lib/format';
-  import type { ActivityDetail, Segment, StreamPoint } from '$lib/types';
+  import type { ActivityDetail, Gear, Segment, StreamPoint } from '$lib/types';
   import MapCanvas from '$lib/components/MapCanvas.svelte';
   import TelemetryChart from '$lib/components/TelemetryChart.svelte';
   import KudosButton from '$lib/components/KudosButton.svelte';
@@ -51,6 +51,20 @@
 
   let cumulative: number[] = [];
   let loadedId = '';
+
+  let editing = false;
+  let editBusy = false;
+  let editError = '';
+  let gear: Gear[] = [];
+  let editForm = {
+    title: '',
+    description: '',
+    sport_type: 'run',
+    visibility: 'public',
+    gear_id: ''
+  };
+
+  const sports = ['run', 'trail_run', 'ride', 'gravel_ride', 'mtb', 'hike', 'walk', 'swim'];
 
   $: currentId = $page.params.id ?? '';
   $: if (currentId && currentId !== loadedId) void load();
@@ -287,6 +301,47 @@
     }
   }
 
+  async function openEdit() {
+    if (!activity) return;
+    editForm = {
+      title: activity.title,
+      description: activity.description ?? '',
+      sport_type: activity.sport_type,
+      visibility: activity.visibility,
+      gear_id: activity.gear_id ?? ''
+    };
+    editing = true;
+    editError = '';
+    if (gear.length === 0) {
+      try {
+        gear = await api.gear();
+      } catch {
+        gear = [];
+      }
+    }
+  }
+
+  async function saveEdit() {
+    if (!activity || editBusy) return;
+    editBusy = true;
+    editError = '';
+    try {
+      const updated = await api.updateActivity(activity.id, {
+        title: editForm.title.trim(),
+        description: editForm.description.trim(),
+        sport_type: editForm.sport_type,
+        visibility: editForm.visibility,
+        gear_id: editForm.gear_id || undefined
+      });
+      detail = detail ? { ...detail, activity: updated } : detail;
+      editing = false;
+    } catch (err) {
+      editError = err instanceof Error ? err.message : String(err);
+    } finally {
+      editBusy = false;
+    }
+  }
+
   async function deleteActivity() {
     if (!activity || !confirm('Delete this activity and its raw file?')) return;
     try {
@@ -360,11 +415,67 @@
     <div class="toolbar">
       <button class="btn" on:click={exportGpx}>Export GPX</button>
       {#if detail.is_owner}
+        <button class="btn" on:click={openEdit}>Edit</button>
         <a class="btn" href="/settings">Privacy</a>
         <button class="btn btn-danger" on:click={deleteActivity}>Delete</button>
       {/if}
     </div>
   </div>
+
+  {#if editing}
+    <section class="panel edit-activity">
+      <div class="panel-head">
+        <span class="eyebrow">Edit activity</span>
+        <button class="btn btn-ghost" on:click={() => (editing = false)}>Close</button>
+      </div>
+      <form class="panel-body form-grid" on:submit|preventDefault={saveEdit}>
+        <div class="grid grid-2">
+          <label class="field">
+            <span>Title</span>
+            <input class="input" bind:value={editForm.title} maxlength="140" required />
+          </label>
+          <label class="field">
+            <span>Sport</span>
+            <select class="select" bind:value={editForm.sport_type}>
+              {#each sports as item}
+                <option value={item}>{sportLabel(item as any)}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Description</span>
+          <textarea class="textarea" bind:value={editForm.description} maxlength="4000"></textarea>
+        </label>
+        <div class="grid grid-2">
+          <label class="field">
+            <span>Visibility</span>
+            <select class="select" bind:value={editForm.visibility}>
+              <option value="public">Public</option>
+              <option value="followers">Followers</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Gear</span>
+            <select class="select" bind:value={editForm.gear_id}>
+              <option value="">No gear change</option>
+              {#each gear.filter((entry) => !entry.retired || entry.id === editForm.gear_id) as entry}
+                <option value={entry.id}>{entry.name}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+        {#if editError}<p class="tiny error">{editError}</p>{/if}
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit" disabled={editBusy}>
+            {editBusy ? 'Saving' : 'Save changes'}
+          </button>
+          <button class="btn btn-ghost" type="button" on:click={() => (editing = false)}>Cancel</button>
+        </div>
+      </form>
+    </section>
+  {/if}
 
   <div class="map-wrap">
     <MapCanvas
@@ -475,7 +586,10 @@
 
   {#if showComments}
     <div class="panel">
-      <CommentThread activityId={activity.id} />
+      <CommentThread
+        activityId={activity.id}
+        oncount={(count) => (detail = detail ? { ...detail, comment_count: count } : detail)}
+      />
     </div>
   {/if}
 
@@ -687,6 +801,10 @@
     margin-top: 12px;
     display: grid;
     gap: 10px;
+  }
+
+  .edit-activity {
+    margin-bottom: 14px;
   }
 
   .detail-stats {
