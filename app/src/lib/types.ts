@@ -30,6 +30,15 @@ export interface User {
   created_at: string;
 }
 
+export interface AthleteSummary {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  city: string | null;
+  country: string | null;
+}
+
 export interface Gear {
   id: string;
   user_id: string;
@@ -142,10 +151,48 @@ export interface ActivityDetail {
   activity: ActivitySummary;
   streams: StreamPoint[];
   efforts: Effort[];
+  photos: Photo[];
   kudos_count: number;
   comment_count: number;
   has_kudos: boolean;
   is_owner: boolean;
+}
+
+export interface Photo {
+  id: string;
+  activity_id: string;
+  url: string;
+  caption: string | null;
+  created_at: string;
+}
+
+export interface Goal {
+  id: string;
+  user_id: string;
+  title: string;
+  metric: 'distance_meters' | 'elevation_gain_meters' | 'moving_seconds' | 'activity_count';
+  period: 'week' | 'month' | 'year';
+  sport_type: Sport | null;
+  target_value: number;
+  starts_on: string;
+  ends_on: string;
+  active: boolean;
+  created_at: string;
+  current_value: number;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationResponse {
+  items: Notification[];
+  unread: number;
 }
 
 export interface Segment {

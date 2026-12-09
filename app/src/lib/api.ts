@@ -1,6 +1,7 @@
 import type {
   ActivityDetail,
   ActivitySummary,
+  AthleteSummary,
   AuthResponse,
   BeaconView,
   Challenge,
@@ -9,8 +10,11 @@ import type {
   CommentView,
   FeedResponse,
   Gear,
+  Goal,
   LeaderboardEntry,
   LiveStartResponse,
+  NotificationResponse,
+  Photo,
   ProfileResponse,
   Segment,
   SegmentDetail,
@@ -199,6 +203,19 @@ export const api = {
     return apiFetch(`/api/v1/athletes/${encodeURIComponent(username)}`);
   },
 
+  searchAthletes(query: string): Promise<AthleteSummary[]> {
+    const params = new URLSearchParams({ q: query, limit: '20' });
+    return apiFetch(`/api/v1/athletes?${params.toString()}`);
+  },
+
+  followers(username: string): Promise<AthleteSummary[]> {
+    return apiFetch(`/api/v1/athletes/${encodeURIComponent(username)}/followers`);
+  },
+
+  following(username: string): Promise<AthleteSummary[]> {
+    return apiFetch(`/api/v1/athletes/${encodeURIComponent(username)}/following`);
+  },
+
   updateMe(body: Record<string, unknown>): Promise<User> {
     return apiFetch('/api/v1/athletes/me', {
       method: 'PATCH',
@@ -291,6 +308,47 @@ export const api = {
 
   joinChallenge(id: string): Promise<{ ok: boolean }> {
     return apiFetch(`/api/v1/challenges/${id}/join`, { method: 'POST' });
+  },
+
+  notifications(limit = 30): Promise<NotificationResponse> {
+    return apiFetch(`/api/v1/notifications?limit=${limit}`);
+  },
+
+  markNotificationsRead(ids?: string[]): Promise<{ ok: boolean }> {
+    return apiFetch('/api/v1/notifications/read', {
+      method: 'POST',
+      body: JSON.stringify({ ids: ids ?? null })
+    });
+  },
+
+  goals(): Promise<Goal[]> {
+    return apiFetch('/api/v1/goals');
+  },
+
+  createGoal(body: Record<string, unknown>): Promise<Goal> {
+    return apiFetch('/api/v1/goals', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  setGoalActive(id: string, active: boolean): Promise<{ ok: boolean }> {
+    return apiFetch(`/api/v1/goals/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active })
+    });
+  },
+
+  deleteGoal(id: string): Promise<void> {
+    return apiFetch(`/api/v1/goals/${id}`, { method: 'DELETE' });
+  },
+
+  uploadPhoto(activityId: string, form: FormData): Promise<Photo> {
+    return apiFetch(`/api/v1/activities/${activityId}/photos`, {
+      method: 'POST',
+      body: form
+    });
+  },
+
+  deletePhoto(id: string): Promise<void> {
+    return apiFetch(`/api/v1/photos/${id}`, { method: 'DELETE' });
   },
 
   beacon(token: string): Promise<BeaconView> {

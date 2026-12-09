@@ -116,7 +116,10 @@
       {:else}
         <a class="btn" href="/login">Sign in to follow</a>
       {/if}
-      <span class="tiny mono">{profile.follow.followers} followers · {profile.follow.following} following</span>
+      <span class="tiny mono">
+        <a href={`/athletes/${profile.user.username}/followers`}>{profile.follow.followers} followers</a>
+        · <a href={`/athletes/${profile.user.username}/following`}>{profile.follow.following} following</a>
+      </span>
     </div>
   </section>
 

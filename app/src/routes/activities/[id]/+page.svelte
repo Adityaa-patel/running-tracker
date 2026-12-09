@@ -64,6 +64,12 @@
     gear_id: ''
   };
 
+  let photoFile: File | null = null;
+  let photoCaption = '';
+  let photoBusy = false;
+  let photoError = '';
+  let shared = false;
+
   const sports = ['run', 'trail_run', 'ride', 'gravel_ride', 'mtb', 'hike', 'walk', 'swim'];
 
   $: currentId = $page.params.id ?? '';
@@ -352,6 +358,56 @@
     }
   }
 
+  function choosePhoto(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    photoFile = input.files?.[0] ?? null;
+  }
+
+  async function uploadPhoto() {
+    if (!activity || !photoFile || photoBusy) return;
+    photoBusy = true;
+    photoError = '';
+    const form = new FormData();
+    form.set('file', photoFile);
+    if (photoCaption.trim()) form.set('caption', photoCaption.trim());
+    try {
+      const photo = await api.uploadPhoto(activity.id, form);
+      detail = detail ? { ...detail, photos: [...detail.photos, photo] } : detail;
+      photoFile = null;
+      photoCaption = '';
+    } catch (err) {
+      photoError = err instanceof Error ? err.message : String(err);
+    } finally {
+      photoBusy = false;
+    }
+  }
+
+  async function deletePhoto(photoId: string) {
+    if (!detail || !confirm('Delete this photo?')) return;
+    try {
+      await api.deletePhoto(photoId);
+      detail = { ...detail, photos: detail.photos.filter((photo) => photo.id !== photoId) };
+    } catch (err) {
+      photoError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async function shareActivity() {
+    if (!activity) return;
+    const url = typeof location !== 'undefined' ? location.href : '';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: activity.title, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        shared = true;
+        setTimeout(() => (shared = false), 1800);
+      }
+    } catch {
+      // Sharing was cancelled; no user-facing error needed.
+    }
+  }
+
   function fmtPaceSeconds(seconds: number): string {
     if (!seconds) return '—';
     return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
@@ -413,6 +469,7 @@
       {/if}
     </div>
     <div class="toolbar">
+      <button class="btn" on:click={shareActivity}>{shared ? 'Link copied' : 'Share'}</button>
       <button class="btn" on:click={exportGpx}>Export GPX</button>
       {#if detail.is_owner}
         <button class="btn" on:click={openEdit}>Edit</button>
@@ -583,6 +640,46 @@
     {/if}
     <span class="mono tiny">{activity.visibility}</span>
   </div>
+
+  {#if detail.photos.length > 0 || detail.is_owner}
+    <section class="panel photo-block">
+      <div class="panel-head">
+        <span class="eyebrow">Photos</span>
+        <span class="mono tiny">{detail.photos.length}</span>
+      </div>
+      {#if detail.photos.length > 0}
+        <div class="photo-grid">
+          {#each detail.photos as photo (photo.id)}
+            <figure class="photo">
+              <img src={photo.url} alt={photo.caption ?? 'Activity photo'} loading="lazy" />
+              <figcaption>
+                {#if photo.caption}<span class="tiny">{photo.caption}</span>{/if}
+                {#if detail.is_owner}
+                  <button class="btn btn-ghost" on:click={() => deletePhoto(photo.id)}>Remove</button>
+                {/if}
+              </figcaption>
+            </figure>
+          {/each}
+        </div>
+      {/if}
+      {#if detail.is_owner}
+        <div class="photo-upload">
+          <label class="field">
+            <span>Add a photo</span>
+            <input class="input" type="file" accept="image/jpeg,image/png,image/webp" on:change={choosePhoto} />
+          </label>
+          <label class="field">
+            <span>Caption</span>
+            <input class="input" bind:value={photoCaption} maxlength="280" placeholder="Optional" />
+          </label>
+          <button class="btn" on:click={uploadPhoto} disabled={!photoFile || photoBusy}>
+            {photoBusy ? 'Uploading' : 'Upload'}
+          </button>
+        </div>
+      {/if}
+      {#if photoError}<p class="tiny error">{photoError}</p>{/if}
+    </section>
+  {/if}
 
   {#if showComments}
     <div class="panel">
@@ -829,6 +926,47 @@
     margin-bottom: 14px;
   }
 
+  .photo-block {
+    margin-bottom: 14px;
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .photo {
+    margin: 0;
+    background: var(--surface-raised);
+  }
+
+  .photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .photo figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    min-height: 38px;
+  }
+
+  .photo-upload {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+  }
+
   .detail-actions .mono.tiny {
     margin-left: auto;
     text-transform: uppercase;
@@ -937,6 +1075,10 @@
     }
 
     .range-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .photo-upload {
       grid-template-columns: minmax(0, 1fr);
     }
   }
