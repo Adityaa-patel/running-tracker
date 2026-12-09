@@ -111,6 +111,20 @@
     onscrub(null);
   }
 
+  function handleKey(event: KeyboardEvent) {
+    if (!data.length) return;
+    const current = activeIndex ?? 0;
+    let next = current;
+    if (event.key === 'ArrowRight') next = Math.min(last, current + 1);
+    else if (event.key === 'ArrowLeft') next = Math.max(0, current - 1);
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    else return;
+    event.preventDefault();
+    hover = next;
+    onscrub(next);
+  }
+
   function speedText(value: number): string {
     return sport === 'ride' || sport === 'gravel_ride' || sport === 'mtb'
       ? `${formatSpeed(value)} km/h`
@@ -157,10 +171,12 @@
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       role="img"
-      aria-label="Elevation, pace, heart rate and power chart"
+      tabindex="0"
+      aria-label="Elevation, pace, heart rate and power chart. Use left and right arrows to scrub."
       on:pointermove={handleMove}
       on:pointerleave={handleLeave}
       on:pointerdown={handleMove}
+      on:keydown={handleKey}
     >
       <defs>
         <linearGradient id="elevationFill" x1="0" y1="0" x2="0" y2="1">
@@ -263,6 +279,10 @@
     display: block;
     touch-action: none;
     cursor: crosshair;
+  }
+
+  svg:focus-visible {
+    outline-offset: -2px;
   }
 
   :global(.axis-label) {

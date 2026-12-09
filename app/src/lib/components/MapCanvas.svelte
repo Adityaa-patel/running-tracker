@@ -63,4 +63,4 @@
   }
 </script>
 
-<div bind:this={container} class="map-frame {heightClass}" aria-label="Interactive route map"></div>
+<div bind:this={container} class="map-frame {heightClass}" role="region" aria-label="Interactive route map"></div>

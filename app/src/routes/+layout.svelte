@@ -35,6 +35,7 @@
 </script>
 
 <div class="shell">
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="/">
       <span class="brand-mark">Veloce</span>
@@ -43,7 +44,11 @@
 
     <nav class="nav" aria-label="Primary">
       {#each links as link}
-        <a href={link.href} class:active={active(link.href)}>{link.label}</a>
+        <a
+          href={link.href}
+          class:active={active(link.href)}
+          aria-current={active(link.href) ? 'page' : undefined}
+        >{link.label}</a>
       {/each}
     </nav>
 
@@ -65,7 +70,7 @@
     </div>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     {#if booted}
       <slot />
     {:else}
