@@ -84,6 +84,7 @@ backend/
     telemetry/     GPX/FIT parsing, Kalman filter, smoothing, privacy, splits
     segments/      PostGIS matcher, Redis leaderboard helpers
     routes/        REST handlers, visibility and privacy checks
+    ingest.rs      activity insert, stream batch, gear and challenge updates
     ws/            live point socket and beacon relay
     bin/seed.rs    demo data generator
   Cargo.toml
@@ -182,7 +183,7 @@ Node for the client.
   athlete finishes.
 - **Activity** (`/activities/:id`): 3D terrain, route color by pace/grade/heart,
   synchronized chart scrubbing, flythrough replay, splits, matched segments,
-  segment creation, GPX export.
+  segment creation, owner editing of title, sport, visibility and gear, GPX export.
 - **Segments** (`/explore`, `/segments/:id`): bbox search over the PostGIS line
   index, climb category, leaderboard filters, KOM marking.
 - **Heatmap** (`/heatmap`): Martin MVT layer for public traces, an authenticated
