@@ -132,6 +132,9 @@ async fn run_socket(
                         if !point.lat.is_finite() || !point.lng.is_finite() {
                             continue;
                         }
+                        if point.accuracy_m.unwrap_or(0.0) > 30.0 {
+                            continue;
+                        }
 
                         let recorded_at = point.recorded_at.unwrap_or_else(Utc::now);
                         let recorded_at = if recorded_at < last_recorded {

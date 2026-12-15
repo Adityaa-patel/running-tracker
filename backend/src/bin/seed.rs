@@ -726,7 +726,7 @@ async fn seed_effort(
     factor: f64,
     sport_type: &str,
 ) -> Result<()> {
-    let (distance, start_index, end_index): (f64, i32, i32) = sqlx::query_as(
+    let (distance, start_index, _end_index): (f64, i32, i32) = sqlx::query_as(
         "SELECT distance_meters, 0, 1 FROM segments WHERE id = $1",
     )
     .bind(segment_id)
@@ -829,6 +829,8 @@ async fn seed_social(
 async fn seed_clubs_and_challenges(pool: &PgPool, ids: &[Uuid]) -> Result<()> {
     let lena = ids[0];
     let marc = ids[1];
+    let ines = ids[2];
+    let tom = ids[3];
 
     for (follower, following) in [
         (lena, marc),

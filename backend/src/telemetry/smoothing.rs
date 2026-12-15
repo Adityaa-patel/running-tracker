@@ -13,14 +13,30 @@ pub fn savgol5(values: &[f64]) -> Vec<f64> {
     for index in 0..values.len() {
         let mut sum = 0.0;
         for (offset, coefficient) in coefficients.iter().enumerate() {
-            let sample = index as isize + offset as isize - 2;
-            let clamped = sample.clamp(0, values.len() as isize - 1) as usize;
-            sum += values[clamped] * coefficient;
+            let sample_index = index as isize + offset as isize - 2;
+            sum += extrapolate(values, sample_index) * coefficient;
         }
         output.push(sum / 35.0);
     }
 
     output
+}
+
+/// Linear extrapolation at the ends keeps a straight input straight. Clamping
+/// the window instead pulls the first and last samples toward the interior.
+fn extrapolate(values: &[f64], index: isize) -> f64 {
+    let last = values.len() as isize - 1;
+    if index < 0 {
+        let first = values[0];
+        let second = values.get(1).copied().unwrap_or(first);
+        first + index as f64 * (second - first)
+    } else if index > last {
+        let final_value = values[values.len() - 1];
+        let previous = values[values.len().saturating_sub(2)];
+        final_value + (index - last) as f64 * (final_value - previous)
+    } else {
+        values[index as usize]
+    }
 }
 
 pub fn elevation_gain_loss(elevations: &[f64], deadband_m: f64) -> (f64, f64) {

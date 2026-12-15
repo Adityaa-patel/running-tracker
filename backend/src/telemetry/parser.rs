@@ -24,7 +24,7 @@ pub fn parse_gpx(bytes: &[u8]) -> Result<Vec<RawPoint>, TelemetryError> {
     let mut points = Vec::new();
     let mut current: Option<RawPoint> = None;
     let mut field = String::new();
-    let mut synthetic_time = Utc::now();
+    let synthetic_time = Utc::now();
     let mut synthetic_index = 0i64;
 
     loop {
@@ -232,7 +232,7 @@ pub fn synthetic_points(count: usize) -> Vec<RawPoint> {
             let t = index as f64;
             RawPoint {
                 lat: 45.9237 + (t * 0.00035).sin() * 0.006,
-                lng: 6.8694 + t * 0.00042,
+                lng: 6.8694 + t * 0.00004,
                 elevation: Some(1035.0 + (t * 0.09).sin() * 42.0 + t * 0.35),
                 time: Some(start + Duration::seconds(index as i64)),
                 heart_rate: Some(128 + ((t * 0.05).sin() * 18.0) as i32),

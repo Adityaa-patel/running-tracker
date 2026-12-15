@@ -13,7 +13,6 @@ pub mod heatmap;
 pub mod notifications;
 pub mod photos;
 pub mod segments;
-pub mod ws;
 
 use axum::{
     routing::{delete, get, patch, post},
@@ -21,7 +20,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use crate::state::AppState;
+use crate::{state::AppState, ws};
 
 pub fn router() -> Router<AppState> {
     Router::new()

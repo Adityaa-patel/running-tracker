@@ -2,7 +2,7 @@ use axum::{
     body::Body,
     extract::{Multipart, Path, State},
     http::{header, HeaderMap, HeaderValue, Response, StatusCode},
-    response::{IntoResponse, Response as AxumResponse},
+    response::Response as AxumResponse,
     Json,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};

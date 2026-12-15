@@ -1,7 +1,15 @@
--- Veloce runs on PostGIS for geometry and TimescaleDB for the telemetry stream.
+-- Veloce uses PostGIS for geometry. TimescaleDB is optional locally; the Docker
+-- image enables it, while a plain PostgreSQL install still runs the schema.
 CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS timescaledb;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'timescaledb') THEN
+        EXECUTE 'CREATE EXTENSION IF NOT EXISTS timescaledb';
+    END IF;
+END
+$$;
 
 -- Keep spatial reference metadata predictable across fresh databases.
 DO $$

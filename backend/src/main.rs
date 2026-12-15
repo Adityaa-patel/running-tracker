@@ -80,8 +80,21 @@ async fn main() -> anyhow::Result<()> {
         CorsLayer::new()
             .allow_origin(AllowOrigin::list(origins))
             .allow_credentials(true)
-            .allow_methods(Any)
-            .allow_headers(Any)
+            .allow_methods([
+                http::Method::GET,
+                http::Method::POST,
+                http::Method::PATCH,
+                http::Method::DELETE,
+                http::Method::OPTIONS,
+            ])
+            .allow_headers([
+                http::header::AUTHORIZATION,
+                http::header::CONTENT_TYPE,
+                http::header::ACCEPT,
+                http::header::ORIGIN,
+                http::header::USER_AGENT,
+                http::HeaderName::from_static("x-requested-with"),
+            ])
     };
 
     let app = Router::new()

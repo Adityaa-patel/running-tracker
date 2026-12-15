@@ -60,26 +60,37 @@ CREATE TABLE activity_streams (
     PRIMARY KEY (activity_id, recorded_at, point_index)
 );
 
-SELECT create_hypertable(
-    'activity_streams',
-    'recorded_at',
-    chunk_time_interval => INTERVAL '7 days',
-    if_not_exists => TRUE,
-    migrate_data => TRUE
-);
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
+        PERFORM create_hypertable(
+            'activity_streams',
+            'recorded_at',
+            chunk_time_interval => INTERVAL '7 days',
+            if_not_exists => TRUE,
+            migrate_data => TRUE
+        );
+    END IF;
+END
+$$;
 
 CREATE INDEX activity_streams_activity_idx
 ON activity_streams (activity_id, point_index);
 CREATE INDEX activity_streams_recorded_idx
 ON activity_streams (recorded_at DESC);
 
-ALTER TABLE activity_streams SET (
-    timescaledb.compress,
-    timescaledb.compress_segmentby = 'activity_id',
-    timescaledb.compress_orderby = 'recorded_at'
-);
-
-SELECT add_compression_policy('activity_streams', INTERVAL '90 days', if_not_exists => TRUE);
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
+        EXECUTE 'ALTER TABLE activity_streams SET (
+            timescaledb.compress,
+            timescaledb.compress_segmentby = ''activity_id'',
+            timescaledb.compress_orderby = ''recorded_at''
+        )';
+        PERFORM add_compression_policy('activity_streams', INTERVAL '90 days', if_not_exists => TRUE);
+    END IF;
+END
+$$;
 
 CREATE TABLE live_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

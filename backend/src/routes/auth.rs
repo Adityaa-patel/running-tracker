@@ -77,7 +77,7 @@ pub async fn register(
     .await?;
 
     let user = common_user(&state, user_id).await?;
-    finish_login(&state, &headers, user)
+    finish_login(&state, &headers, user).await
 }
 
 pub async fn login(
@@ -102,7 +102,7 @@ pub async fn login(
     }
 
     let user = common_user(&state, user_id).await?;
-    finish_login(&state, &headers, user)
+    finish_login(&state, &headers, user).await
 }
 
 pub async fn refresh(
@@ -131,7 +131,7 @@ pub async fn refresh(
     };
 
     let user = common_user(&state, user_id).await?;
-    finish_login(&state, &headers, user)
+    finish_login(&state, &headers, user).await
 }
 
 pub async fn logout(
