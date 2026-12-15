@@ -1,4 +1,4 @@
-import { savePoint, type StoredPoint } from './offline';
+import { deletePoints, savePoint, type StoredPoint } from './offline';
 
 export type RecorderStatus = 'idle' | 'recording' | 'paused' | 'error';
 
@@ -295,7 +295,7 @@ export class Recorder {
     }
   }
 
-  private async ingest(point: StoredPoint) {
+  private async ingest(point: Omit<StoredPoint, 'sessionId'>) {
     if (this.status !== 'recording') return;
     if (point.accuracy_m !== null && point.accuracy_m > 30) return;
     if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return;
@@ -345,12 +345,13 @@ export class Recorder {
       this.rollingPace = span > 4 ? covered / span : this.currentSpeed;
     }
 
-    const dbId = await savePoint({ ...point, sessionId: this.sessionId });
-    const stored = { ...point, dbId: dbId ?? undefined };
-    this.lastAccepted = stored;
-    this.lastPoint = stored;
+    const stored: StoredPoint = { ...point, sessionId: this.sessionId };
+    const dbId = await savePoint(stored);
+    const accepted = { ...stored, dbId: dbId ?? undefined };
+    this.lastAccepted = accepted;
+    this.lastPoint = accepted;
     this.points += 1;
-    this.pending.push(stored);
+    this.pending.push(accepted);
     this.track.push([point.lng, point.lat]);
     this.emit();
   }
@@ -371,7 +372,6 @@ export class Recorder {
         const ids = batch
           .map((point) => point.dbId)
           .filter((id): id is number => typeof id === 'number');
-        const { deletePoints } = await import('./offline');
         await deletePoints(ids);
       }
     } finally {

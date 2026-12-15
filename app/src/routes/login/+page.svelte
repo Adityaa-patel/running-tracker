@@ -77,7 +77,7 @@
             class="input"
             bind:value={username}
             autocomplete="username"
-            pattern="[a-z0-9_]{3,32}"
+            pattern={"[a-z0-9_]{3,32}"}
             title="3-32 lowercase letters, numbers, or underscores"
             required
           />

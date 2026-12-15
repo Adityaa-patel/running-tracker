@@ -170,9 +170,14 @@
     <svg
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
-      role="img"
+      role="slider"
       tabindex="0"
       aria-label="Elevation, pace, heart rate and power chart. Use left and right arrows to scrub."
+      aria-orientation="horizontal"
+      aria-valuemin="0"
+      aria-valuemax={last}
+      aria-valuenow={activeIndex ?? 0}
+      aria-valuetext={activePoint ? `${formatDuration(activePoint.elapsed_sec)}, ${Math.round(activePoint.elevation_m ?? 0)} metres` : 'Start of activity'}
       on:pointermove={handleMove}
       on:pointerleave={handleLeave}
       on:pointerdown={handleMove}
